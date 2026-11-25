@@ -2,9 +2,9 @@
 # Same job builds the release DMG, so these are pinned like the DMG tooling.
 # pip install --require-hashes -r Tools/ci-requirements.txt
 # Only macOS cp312 wheels are listed: CI runs Python 3.12 on macos-15.
-opencolorio==2.5.1 \
-    --hash=sha256:19b212e7adc2bd0605794cc3be11d8bd7c5169d48719b0178643c2739818336f \
-    --hash=sha256:522a5db1d7169a66593118303cf9e0cff1813e9acce82687e885ad86b14401e1
+opencolorio==2.6.0 \
+    --hash=sha256:8cdf54595a1b6d9843aee7b4a5bf58b8e9b16436ef207adfc8677cbe1000ecb1 \
+    --hash=sha256:d28864f115f3dda50bdfc90ddef5ec15ed3b25de7f79610206e9f7b8db95d92a
 numpy==2.5.3 \
     --hash=sha256:a72f874bc9e10e4b8f80426fb49716d5141f64442a0c8418065093ec8017fbb0 \
     --hash=sha256:cb189f09db39283b26bfd061ec16189e14f71c6755207f72a0f7540867afe5b9 \

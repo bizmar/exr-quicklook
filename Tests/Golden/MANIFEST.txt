@@ -41,6 +41,10 @@ float32.exr default png
 float32.exr raw png
 has-preview-attr.exr default png
 has-preview-attr.exr raw png
+htj2k256-multilayer.exr default png
+htj2k256-multilayer.exr raw png
+htj2k32-multilayer.exr default png
+htj2k32-multilayer.exr raw png
 interop-ap0.exr default png
 interop-ap0.exr raw png
 interop-awg3.exr default png

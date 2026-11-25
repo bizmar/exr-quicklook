@@ -3,8 +3,8 @@
 Bakes the ACES 2.0 output transforms to 3D LUTs. Build-time only -- the shipped
 extension links no colour-management library at all (decision D4).
 
-Requires PyOpenColorIO. On this machine that means Homebrew's python3.14:
-    /opt/homebrew/bin/python3.14 Tools/bake-lut/bake.py
+Requires PyOpenColorIO. On this machine that means Homebrew's python3.15:
+    /opt/homebrew/bin/python3.15 Tools/bake-lut/bake.py
 
 Emits, per view:
   EXRCore/Resources/<name>.lut     canonical binary, hashed for provenance
@@ -25,7 +25,7 @@ try:
     import PyOpenColorIO as ocio
 except ImportError as e:
     sys.exit(f"needs numpy and PyOpenColorIO ({e}).\n"
-             f"Try: /opt/homebrew/bin/python3.14 {' '.join(sys.argv)}")
+             f"Try: /opt/homebrew/bin/python3.15 {' '.join(sys.argv)}")
 
 CONFIG = "studio-config-v4.0.0_aces-v2.0_ocio-v2.5"
 INPUT_SPACE = "ACEScg"

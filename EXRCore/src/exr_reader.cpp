@@ -1,4 +1,5 @@
 #include "EXRCore/exr_reader.h"
+#include "exr_header_checks.h"
 
 #include <ImfChannelList.h>
 #include <ImfChromaticities.h>
@@ -33,6 +34,8 @@ const char* compression_name(Imf::Compression c) {
         case Imf::B44A_COMPRESSION:  return "B44A";
         case Imf::DWAA_COMPRESSION:  return "DWAA";
         case Imf::DWAB_COMPRESSION:  return "DWAB";
+        case Imf::HTJ2K256_COMPRESSION: return "HTJ2K256";
+        case Imf::HTJ2K32_COMPRESSION:  return "HTJ2K32";
         default:                     return "unknown";
     }
 }
@@ -46,6 +49,8 @@ PixelType convert(Imf::PixelType t) {
     }
 }
 
+}  // namespace
+
 PartType part_type_of(const Imf::Header& h) {
     if (!h.hasType()) return PartType::kScanline;
     const std::string& t = h.type();
@@ -54,6 +59,8 @@ PartType part_type_of(const Imf::Header& h) {
     if (t == Imf::TILEDIMAGE)   return PartType::kTiled;
     return PartType::kScanline;
 }
+
+namespace {
 
 Box2i convert(const Imath::Box2i& b) {
     Box2i out;
@@ -88,6 +95,8 @@ bool written_by_blender_before_5(const Imf::Header& h) {
     return false;
 }
 
+}  // namespace
+
 // The memory OpenEXR needs for one part, which our own buffer checks never
 // see: one decompressed chunk holds every channel of the part, and a tiled
 // part read through the scanline interface caches a full-width row of tiles.
@@ -103,7 +112,13 @@ bool chunk_within_limits(const Imf::Header& h, const Box2i& dw, std::string& why
     }
 
     int64_t unit = 0, cache = 0;
-    if (h.hasTileDescription()) {
+    // Branch on what OpenEXR will read the part as, its type, and not on
+    // whether a `tiles` attribute exists: a scanline part can carry a stray
+    // one, which would skip the scanline checks below (it crashed 3.4.16).
+    const PartType type = part_type_of(h);
+    const bool tiled = type == PartType::kTiled || type == PartType::kDeepTiled;
+    if (tiled) {
+        if (!h.hasTileDescription()) { why = "tile description"; return false; }
         const Imf::TileDescription& t = h.tileDescription();
         const int64_t tw = t.xSize, th = t.ySize;
         if (tw <= 0 || th <= 0) { why = "tile size"; return false; }
@@ -132,8 +147,9 @@ bool chunk_within_limits(const Imf::Header& h, const Box2i& dw, std::string& why
         // its samples when the y sampling exceeds the lines per chunk
         // (compute_sampled_height: (-81)/144 + 1 == 1), and its DWA decoder
         // then reads a row pointer that was never set -- a crash, found by
-        // fuzzing 2026-10-08, unfixed upstream as of 3.5.2. Tiled and deep
-        // parts are already held to sampling 1 by OpenEXR's header checks.
+        // fuzzing 2026-10-08, fixed upstream in 3.4.17 / 3.5.3 (GHSA-hcp5);
+        // kept as a backstop. Tiled and deep parts are already held to
+        // sampling 1 by OpenEXR's header checks.
         if (lines > 1) {
             for (auto it = h.channels().begin(); it != h.channels().end(); ++it) {
                 if (it.channel().ySampling > lines) { why = "y sampling"; return false; }
@@ -152,6 +168,8 @@ bool chunk_within_limits(const Imf::Header& h, const Box2i& dw, std::string& why
     }
     return true;
 }
+
+namespace {
 
 // OpenEXR's own size caps, so it rejects an absurd window or tile while
 // reading the header, before allocating anything. Ours still apply after.

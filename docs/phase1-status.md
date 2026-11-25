@@ -1466,3 +1466,47 @@ as a backstop.
 OpenEXR 3.4.18 (2026-11-08) needs no action here: GHSA-pp92 is in the
 OpenEXRUtil `Imf::loadImage` API, which we do not call (absent from the shipped
 binary), GHSA-2v77 is the Python writer, and its DWA change is compress-only.
+
+## 2026-11-25: OpenEXR 3.4.19 for 0.3.5, a 3.5 HTJ2K bug, OCIO 2.6.0
+
+**Advisories published 2026-11-24** (five, all listing only 3.5.5 as fixed).
+Checked against source: 3.4.19 (2026-11-23) fixes hrp4 and hjw7; v9wm (#2868,
+OpenEXRCore header parser, high), 54mf, 3x49 and rc74 are fixed in 3.5.5 only.
+For us v9wm is a parser differential (Core still validates the final values
+and our limits apply), 54mf/hjw7 need deep reads or widths far past our 65535
+cap, 3x49 is `ImfLut` (unused), rc74 the encoder (never write).
+
+**3.5.5 was built and tried first, then dropped.** Library names become
+`-3_5`, zstd is bundled (needs `-DOPENEXR_FORCE_INTERNAL_ZSTD=ON`, or a
+Homebrew zstd is linked dynamically, D4), and LJ2K/ZSTD compression appear.
+With HTJ2K seeds added to the corpus, a 5-minute fuzz found a memory-safety
+bug in code new in OpenEXR 3.5 (3.4.17 and 3.4.19 are not affected; checked
+with a deterministic reproducer). **Reported privately 2026-11-25 as
+GHSA-fj6h-qxm6-439c** (low). Details are kept out of this public repo until
+the advisory is published; the full write-up and reproducer are in the
+git-ignored dist/openexr-ht-report-final.md and build/fuzz/keep-ht-cache/.
+Add them here once it is public.
+
+**Pinned 3.4.19** (user's call): no memory bug known to reach us; 3.5 waits until it
+has settled. Kept from the 3.5 work: the reopen checks part count and part type
+on `file.header()` before `InputPart` is built (a deep part would otherwise set
+up `CompositeDeepScanLine` first), plus OpenEXR's memory limits; the y-sampling
+guard keyed on part type (`malformed/dwaa-ysampling-stray-tiles.exr`);
+`htj2k256-` and `htj2k32-multilayer.exr` fixtures, which seed the fuzzer.
+`test-all.sh` all green, golden 86 renders at 0.00/255, both appexes universal
+with system libraries only.
+
+**OpenJPH asserts in the sanitized fuzz build.** `mel_init`, `bb_read_bits`
+and `bb_terminate` assert on corrupt codestreams in the Debug build
+`build-openexr-asan.sh` makes; with `-DNDEBUG` (as the shipped Release build)
+the same inputs decode cleanly on 3.4.17 and 3.5.5. They are debug-only, but
+they stop `fuzz.sh` now that HTJ2K seeds exist.
+
+**OCIO 2.6.0** (released 2026-10-01): re-baking with it gives byte-identical
+LUTs (all nine), the same colour-space table, and the runtime check passes.
+CI pin moved from 2.5.1 (which predates four LUT-parser advisories fixed in
+2.5.2; build time only and we parse no LUT files, so no exposure) to 2.6.0,
+cp312 macOS wheel hashes from PyPI. Homebrew's bindings moved to Python 3.15, so
+`verify-lut.sh` now picks the first Python that imports PyOpenColorIO, and
+exits 3 (reported as skipped by `test-all.sh`) only when none does. Before this,
+test-all skipped the LUT step silently on this Mac.

@@ -108,11 +108,11 @@ c++ -std=c++17 -O1 -I EXRCore/include -I "$INS/include" -I "$INS/include/OpenEXR
 build/test_hostile build/hostile
 
 hr "LUT provenance + runtime vs OCIO"
-if [ -x "${PYOCIO:-/opt/homebrew/bin/python3.14}" ] && \
-   "${PYOCIO:-/opt/homebrew/bin/python3.14}" -c "import PyOpenColorIO" 2>/dev/null; then
-  Tools/verify-lut.sh
-else
+rc=0; Tools/verify-lut.sh || rc=$?
+if [ $rc -eq 3 ]; then
   echo "  skipped (no PyOpenColorIO -- build-time only, not needed to run the app)"
+elif [ $rc -ne 0 ]; then
+  exit $rc
 fi
 
 hr "all suites passed"

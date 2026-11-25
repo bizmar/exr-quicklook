@@ -177,10 +177,31 @@ Still open, lower priority:
   GHSA-hrp4 (HTJ2K misaligned store) is still in 3.4.17 and 3.4.18 despite its
   "patched 3.4.17" metadata; only 3.5.3 has the fix (PR #2695). Verified three
   ways, UB only in our binaries. **Reported privately 2026-11-10 as
-  GHSA-gxw3-8jv8-w86x** (low, CWE-704, AI-assisted box ticked; in triage).
-  Moving to 3.5.3 waits on their reply. Our y-sampling
-  guard is skipped by a stray `tiles` attribute (harmless on 3.4.17; key the
-  branch on the part type next release). OpenEXR 3.4.18 (2026-11-08) does not
+  GHSA-gxw3-8jv8-w86x** (low, CWE-704, AI-assisted box ticked). Cary Phillips
+  replied 2026-11-10: an oversight, PR #2695 now flagged for the next 3.4
+  release "within a few days". **3.4.19 shipped 2026-11-23 with the fix**
+  (internal_ht.cpp changed from 0e30fd58); hrp4 now lists 3.4.19, and Cary
+  closed our report unpublished (nothing to credit or link). **But** five
+  advisories published 2026-11-24 list only 3.5.5 as fixed, including
+  GHSA-v9wm (high, OpenEXRCore header parser, all 3.4.*). **Checked against
+  source 2026-11-25:** 3.4.19 fixes only hrp4 and hjw7; v9wm (#2868), 54mf,
+  3x49, rc74 are fixed in 3.5.5 only (RB-3.4 still has the old
+  parse_header.c). For us: v9wm is reachable on every open, but Core still
+  validates the final values and our limits apply, so it is a parser
+  differential, not memory corruption. 54mf/hjw7 need deep reads and >8.4 M /
+  >1.07 G-pixel widths (we never read deep; 65535 cap re-checked on the second
+  open); 3x49 is ImfLut (unused); rc74 is the encoder (never write).
+  **0.3.5 pins 3.4.19** (user's call 2026-11-25): 3.5.5 was tried and a fuzz
+  run found a memory-safety bug in code new in 3.5 (not in 3.4).
+  **Reported privately 2026-11-25 as GHSA-fj6h-qxm6-439c** (low). Keep its
+  details out of the repo until published (write-up in git-ignored
+  dist/openexr-ht-report-final.md); watch it, and move to 3.5.x once it is fixed and settled.
+  Done for 0.3.5 (uncommitted until pushed): reopen re-checks part count and
+  type before opening the part; y-sampling guard keyed on part type (stray
+  `tiles` no longer skips it); HTJ2K fixtures seed the fuzzer; OCIO 2.6.0 in
+  CI (byte-identical LUTs). OpenJPH debug asserts stop the sanitized fuzz
+  build on HTJ2K inputs (harmless with NDEBUG); fix before the 40-min run.
+  OpenEXR 3.4.18 (2026-11-08) does not
   affect us: `Imf::loadImage` is not used, the rest is Python and the writer.
 - **`brew upgrade` can leave thumbnails on Apple's extension until a log-out**
   (seen 2026-11-08 at an unchanged path: the app is unregistered while it

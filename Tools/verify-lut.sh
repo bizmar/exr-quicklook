@@ -9,14 +9,21 @@
 # Needs PyOpenColorIO. Build-time / CI only -- never shipped.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PY=${PYOCIO:-/opt/homebrew/bin/python3.14}
+# Default: the first Homebrew/system Python that can import PyOpenColorIO
+# (Homebrew moves its bindings with each Python bump: 3.14 -> 3.15, 2026-11).
+if [ -z "${PYOCIO:-}" ]; then
+  for c in /opt/homebrew/bin/python3.15 /opt/homebrew/bin/python3.14 /opt/homebrew/bin/python3 python3; do
+    "$c" -c "import PyOpenColorIO" 2>/dev/null && { PYOCIO=$c; break; }
+  done
+fi
+PY=${PYOCIO:-python3}
 cd "$ROOT"
 
 hr() { printf '\n\033[1m--- %s ---\033[0m\n' "$*"; }
 
 "$PY" -c "import PyOpenColorIO, numpy" 2>/dev/null || {
   echo "PyOpenColorIO/numpy unavailable at $PY -- set PYOCIO to an interpreter that has them." >&2
-  exit 1; }
+  exit 3; }   # 3 = unavailable; test-all.sh reports it as skipped
 
 hr "1. LUT hashes reproduce"
 before=$(shasum -a 256 EXRCore/Resources/*.lut 2>/dev/null | awk '{print $1}' | sort)

@@ -1,4 +1,5 @@
 #include "EXRCore/exr_decode.h"
+#include "exr_header_checks.h"
 
 #include <ImfChannelList.h>
 #include <ImfFrameBuffer.h>
@@ -86,7 +87,8 @@ bool decode_layer(const std::string& path, const FileInfo& info,
                   const DecodeOptions& options) {
     error.clear();
     if (!sel.valid()) { error = "no selectable layer"; return false; }
-    if (sel.part_index < 0 || sel.part_index >= static_cast<int>(info.details.size())) {
+    if (sel.part_index < 0 || sel.part_index >= static_cast<int>(info.details.size()) ||
+        sel.part_index >= static_cast<int>(info.parts.size())) {
         error = "part index out of range";
         return false;
     }
@@ -147,7 +149,6 @@ bool decode_layer(const std::string& path, const FileInfo& info,
     try {
         Imf::setGlobalThreadCount(Limits::kDecodeThreads);
         Imf::MultiPartInputFile file(path.c_str());
-        Imf::InputPart part(file, sel.part_index);
 
         // The file is opened again here, so it may no longer be the one
         // inspect_file() read: rewritten by a renderer since, or served
@@ -155,12 +156,29 @@ bool decode_layer(const std::string& path, const FileInfo& info,
         // below is sized from the first header and OpenEXR writes wherever the
         // slices point, so a wider data window now would write past them --
         // demonstrated under AddressSanitizer. Decode only the file we sized.
-        const Imath::Box2i now = part.header().dataWindow();
-        if (now.min.x != dw.min_x || now.min.y != dw.min_y ||
-            now.max.x != dw.max_x || now.max.y != dw.max_y) {
+        // The same goes for the part's type and OpenEXR's own chunk memory:
+        // a part that became deep, or gained channels or a costlier
+        // compression since, must meet the limits again. All of it is checked
+        // on the header, before the part is opened: opening a deep part as
+        // flat already sets up OpenEXR's deep compositing.
+        if (file.parts() != static_cast<int>(info.parts.size())) {
             error = "file changed since its header was read";
             return false;
         }
+        const Imf::Header& header = file.header(sel.part_index);
+        const Imath::Box2i now = header.dataWindow();
+        if (now.min.x != dw.min_x || now.min.y != dw.min_y ||
+            now.max.x != dw.max_x || now.max.y != dw.max_y ||
+            part_type_of(header) != info.parts[sel.part_index].type) {
+            error = "file changed since its header was read";
+            return false;
+        }
+        std::string why;
+        if (!chunk_within_limits(header, dw, why)) {
+            error = why + " rejected by limits on reopening";
+            return false;
+        }
+        Imf::InputPart part(file, sel.part_index);
 
         out.has_alpha = !sel.a.empty();
         out.width = static_cast<int32_t>(out_w);

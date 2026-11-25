@@ -520,6 +520,10 @@ int main(int argc, char** argv) {
     try {
         make_multilayer(dir + "/dwaa-multilayer-acescg.exr", Imf::DWAA_COMPRESSION);
         make_multilayer(dir + "/dwab-multilayer-acescg.exr", Imf::DWAB_COMPRESSION);
+        // HTJ2K (OpenEXR 3.4): a decoder any file can reach,
+        // so it is in the corpus (and so seeds Tools/fuzz.sh).
+        make_multilayer(dir + "/htj2k256-multilayer.exr", Imf::HTJ2K256_COMPRESSION);
+        make_multilayer(dir + "/htj2k32-multilayer.exr", Imf::HTJ2K32_COMPRESSION);
         make_aov_only(dir + "/aov-only-no-beauty.exr");
         make_named_beauty(dir + "/named-beauty-layer.exr");
         const Imf::Chromaticities ap0 = aces2065();

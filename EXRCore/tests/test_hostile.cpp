@@ -12,6 +12,8 @@
 #include "EXRCore/exr_reader.h"
 
 #include <ImfChannelList.h>
+#include <ImfDeepFrameBuffer.h>
+#include <ImfDeepScanLineOutputFile.h>
 #include <ImfFrameBuffer.h>
 #include <ImfHeader.h>
 #include <ImfMultiPartOutputFile.h>
@@ -19,6 +21,7 @@
 #include <ImfPartType.h>
 #include <ImfRgbaFile.h>
 #include <ImfStringAttribute.h>
+#include <ImfTiledRgbaFile.h>
 
 #include <cstdio>
 #include <cstring>
@@ -38,6 +41,34 @@ static void write_rgba(const std::string& path, int w, int h, const char* intero
     std::vector<Imf::Rgba> px(std::size_t(w) * h, Imf::Rgba(0.18f, 0.18f, 0.18f, 1));
     Imf::RgbaOutputFile f(path.c_str(), hd, Imf::WRITE_RGBA);
     f.setFrameBuffer(px.data(), 1, w);
+    f.writePixels(h);
+}
+
+static void write_tiled_rgba(const std::string& path, int w, int h) {
+    Imf::Header hd(w, h);
+    std::vector<Imf::Rgba> px(std::size_t(w) * h, Imf::Rgba(0.18f, 0.18f, 0.18f, 1));
+    Imf::TiledRgbaOutputFile f(path.c_str(), hd, Imf::WRITE_RGBA, 8, 8, Imf::ONE_LEVEL);
+    f.setFrameBuffer(px.data(), 1, w);
+    f.writeTiles(0, f.numXTiles() - 1, 0, f.numYTiles() - 1);
+}
+
+// A deep scanline file with RGB channels and no samples in any pixel.
+static void write_deep(const std::string& path, int w, int h) {
+    Imf::Header hd(w, h);
+    hd.setType(Imf::DEEPSCANLINE);
+    hd.compression() = Imf::ZIPS_COMPRESSION;
+    for (const char* c : {"R", "G", "B"}) hd.channels().insert(c, Imf::Channel(Imf::HALF));
+    std::vector<unsigned> counts(std::size_t(w) * h, 0);
+    std::vector<char*> ptrs(std::size_t(w) * h, nullptr);
+    Imf::DeepFrameBuffer fb;
+    fb.insertSampleCountSlice(Imf::Slice(Imf::UINT, reinterpret_cast<char*>(counts.data()),
+                                         sizeof(unsigned), sizeof(unsigned) * w));
+    for (const char* c : {"R", "G", "B"}) {
+        fb.insert(c, Imf::DeepSlice(Imf::HALF, reinterpret_cast<char*>(ptrs.data()),
+                                    sizeof(char*), sizeof(char*) * w, 2));
+    }
+    Imf::DeepScanLineOutputFile f(path.c_str(), hd);
+    f.setFrameBuffer(fb);
     f.writePixels(h);
 }
 
@@ -72,6 +103,26 @@ static void test_file_swapped_before_decode(const std::string& dir) {
     const bool ok = decode_layer(p, info, sel, img, err);
     expect(!ok && err.find("changed") != std::string::npos,
            "swap: a wider file at decode time is refused, not written past the buffers");
+}
+
+// Same data window, different part type: a scanline frame rewritten as tiled
+// (or as deep, which is never decoded) between the two opens.
+static void test_part_type_swapped_before_decode(const std::string& dir) {
+    using namespace exrcore;
+    const std::string p = dir + "/swap-type.exr";
+    for (int deep = 0; deep < 2; ++deep) {
+        write_rgba(p, 16, 16);
+        FileInfo info;
+        std::string err;
+        expect(inspect_file(p, info, err), "swap type: the scanline file inspects");
+        const LayerSelection sel = select_primary_layer(info.parts);
+        if (deep) write_deep(p, 16, 16); else write_tiled_rgba(p, 16, 16);
+        Image img;
+        const bool ok = decode_layer(p, info, sel, img, err);
+        expect(!ok && err.find("changed") != std::string::npos,
+               deep ? "swap type: a part that became deep is refused"
+                    : "swap type: a part that became tiled is refused");
+    }
 }
 
 static void test_info_rows_cannot_be_forged(const std::string& dir) {
@@ -144,6 +195,7 @@ static void test_layer_menu_is_bounded(const std::string& dir) {
 int main(int argc, char** argv) {
     const std::string dir = argc > 1 ? argv[1] : "build";
     test_file_swapped_before_decode(dir);
+    test_part_type_swapped_before_decode(dir);
     test_info_rows_cannot_be_forged(dir);
     test_layer_menu_is_bounded(dir);
     std::printf("  hostile input: %d failures\n", failures);

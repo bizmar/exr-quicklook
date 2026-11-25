@@ -10,7 +10,7 @@ hand would risk silently wrong colour, which is the failure mode this project
 exists to prevent.
 
 Run with the interpreter that has PyOpenColorIO:
-    /opt/homebrew/bin/python3.14 Tools/bake-lut/gen_spaces.py
+    /opt/homebrew/bin/python3.15 Tools/bake-lut/gen_spaces.py
 """
 import pathlib
 import sys

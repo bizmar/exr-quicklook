@@ -31,6 +31,18 @@ def patch_box(data, name, box):
     return data[:off] + struct.pack("<iiii", *box) + data[off + 16:]
 
 
+def header_end(data):
+    """Offset just past a single-part header's terminating null, where the
+    chunk offset table begins."""
+    i = 8
+    while data[i] != 0:
+        name_end = data.index(b"\0", i)
+        kind_end = data.index(b"\0", name_end + 1)
+        (size,) = struct.unpack_from("<i", data, kind_end + 1)
+        i = kind_end + 5 + size
+    return i + 1
+
+
 def attr(name, kind, value):
     return name.encode() + b"\0" + kind.encode() + b"\0" + struct.pack("<i", len(value)) + value
 
@@ -104,6 +116,25 @@ def main():
     at = aov.index(b"background.G\0") + len(b"background.G\0")
     struct.pack_into("<i", aov, at + 12, 144)   # type, pLinear, 3 reserved, xSampling, ySampling
     cases["dwaa-ysampling.exr"] = bytes(aov)
+
+    # The same file with a stray `tiles` attribute in its scanline header.
+    # OpenEXR still reads it as scanlines, but Header::hasTileDescription() is
+    # true, so a guard keyed on that attribute is skipped: this crashed the
+    # 3.4.16 build. The guard must follow the part's type instead.
+    stray = attr("tiles", "tiledesc", struct.pack("<IIB", 64, 64, 0))
+    off, _ = find_attr(aov, "dataWindow", "box2i")
+    _, y0, _, y1 = struct.unpack_from("<iiii", aov, off)
+    # Inserted before the header's terminating null; every chunk offset moves
+    # by the same number of bytes.
+    lines = 32                                            # DWAA
+    chunks = (y1 - y0 + 1 + lines - 1) // lines
+    table = header_end(aov)
+    shifted = bytearray(aov[:table - 1] + stray + b"\0")
+    for i in range(chunks):
+        (o,) = struct.unpack_from("<Q", aov, table + 8 * i)
+        shifted += struct.pack("<Q", o + len(stray))
+    shifted += aov[table + 8 * chunks:]
+    cases["dwaa-ysampling-stray-tiles.exr"] = bytes(shifted)
 
     for name, blob in cases.items():
         (out / name).write_bytes(blob)
