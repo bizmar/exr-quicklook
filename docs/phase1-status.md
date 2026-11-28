@@ -1489,8 +1489,10 @@ HTJ2K context cache when it throws, and the next chunk on that pipeline reads
 failure. Applied to 3.5.5 and tested 2026-11-28 with our reproducer
 (git-ignored build/fuzz/keep-ht-cache/repro.cpp): threaded
 `InputFile::readPixels` 20/20 heap-buffer-overflows without it, 0/20 with it,
-at 2 and 6 threads, Debug and NDEBUG. Confirmed on the advisory as a duplicate.
-Next time, search upstream PRs and issues before filing.
+at 2 and 6 threads, Debug and NDEBUG. We offered to close it as a duplicate; Cary Phillips
+replied (2026-11-28) that it isn't one, since #2875 had no advisory, and that
+he will publish GHSA-fj6h-qxm6-439c when the fix ships in a release. Next
+time, search upstream PRs and issues before filing, and cite any fix found.
 
 **Pinned 3.4.19** (user's call): no memory bug known to reach us; 3.5 waits until it
 has settled. Kept from the 3.5 work: the reopen checks part count and part type
@@ -1517,3 +1519,38 @@ cp312 macOS wheel hashes from PyPI. Homebrew's bindings moved to Python 3.15, so
 `verify-lut.sh` now picks the first Python that imports PyOpenColorIO, and
 exits 3 (reported as skipped by `test-all.sh`) only when none does. Before this,
 test-all skipped the LUT step silently on this Mac.
+
+## 2026-11-28: macOS 27.2.1 re-check (build 26B131)
+
+Nothing changed in Apple's EXR support or in how Quick Look routes EXRs.
+- **UTI:** `.exr` still resolves to `com.ilm.openexr-image` (declared, static).
+- **Apple's decoder** (`CGImageSource`, bypassing Quick Look, all 43 fixtures):
+  still fails DWAA, DWAB, HTJ2K256/32, the real camera plate, the 43-channel
+  AOV file and `named-beauty-layer.exr`; deep has no type at all. The §5.4
+  baseline in uti-findings.md reproduces exactly: ACEScg file -> no colour
+  space, untagged -> ExtendedLinearSRGB, overscan -> data window (704x424).
+- **Our extensions still win** (0.3.4 from Homebrew): `build/qlprobe` and
+  `build/qlpreviewprobe` on DWAA, HTJ2K32, the plate and the spike file; every
+  one appears in the extensions' own log ("rendered" / "prepared").
+- pluginkit shows the Preview extension as explicitly enabled (+) and the
+  Thumbnail extension as undecided (no mark), as on 2026-11-08; undecided
+  means on, and thumbnails render.
+
+## 2026-11-28: 0.3.5 fuzz run stopped on OpenJPH undefined behaviour
+
+The 40-minute run on 482236c (first with HTJ2K seeds and the NDEBUG build)
+stopped on one UBSan report after ~25 min: `shift exponent 32 is too large for
+32-bit type` in OpenJPH `gen_rev_tx_from_cb32` (ojph_codestream_gen.cpp:134).
+lldb: `K_max = 4294967295` (count 8), i.e. `param_qcd::get_Kmax` wrapped, most
+likely the scalar-expounded branch `(SPqcd.u16 >> 11) - 1` with a zero
+exponent and no guard bits (inferred from the code). The loop writes only the
+codeblock's own samples inside its line buffer: wrong pixels, no memory
+error. The release build decodes the file without complaint. Same code in
+OpenJPH 0.31 (0.3.4 and 0.3.5) and 0.33.0 (latest); no upstream issue or PR
+covers it (searched OpenJPH and OpenEXR; aous72/OpenJPH#435 is the 64-bit
+decoder). The other five workers ran 40 min clean (~560 k inputs each).
+
+User's call: suppress narrowly (`shift-exponent:ojph_codestream_gen.cpp` in
+`Tools/fuzz/ubsan-openexr.supp`), rerun the full 40 minutes on the new release
+commit, and file a public OpenJPH issue after the release (not a security
+issue). Crasher kept in git-ignored build/fuzz/keep-ojph-shift/.

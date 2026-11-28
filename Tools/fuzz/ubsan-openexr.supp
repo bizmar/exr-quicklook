@@ -7,3 +7,12 @@
 # a negative window. Every EXR reader does this; the address is never
 # dereferenced out of range. Found 2026-10-08, PXR24 tiled file, x = -256.
 pointer-overflow:ImfInputFile.cpp
+
+# OpenJPH (bundled in OpenEXR): a corrupt HTJ2K QCD marker can make
+# param_qcd::get_Kmax wrap K_max to 0xFFFFFFFF, so gen_rev_tx_from_cb32
+# shifts a 32-bit value by 32. The loop only writes the codeblock's own
+# samples inside its line buffer: wrong pixels for a corrupt file, no memory
+# error. Same code in OpenJPH 0.31 (OpenEXR 3.4.17/3.4.19) and 0.33.
+# Found 2026-11-28 (fuzz run for 0.3.5); to be reported to OpenJPH after the
+# release. Narrow on purpose: only this check, only this file.
+shift-exponent:ojph_codestream_gen.cpp

@@ -193,11 +193,13 @@ Still open, lower priority:
   open); 3x49 is ImfLut (unused); rc74 is the encoder (never write).
   **0.3.5 pins 3.4.19** (user's call 2026-11-25): 3.5.5 was tried and a fuzz
   run found a memory-safety bug in code new in 3.5 (not in 3.4).
-  Reported privately 2026-11-25 as GHSA-fj6h-qxm6-439c (low), **a duplicate**:
-  public openexr PR #2875 (2026-11-18, open) already fixes it; tested against
-  our reproducer 2026-11-28 (0/20 vs 20/20) and confirmed on the advisory.
-  **Lesson: search upstream PRs/issues before reporting.** Move to 3.5.x once
-  #2875 ships and 3.5 has settled.
+  Reported privately 2026-11-25 as GHSA-fj6h-qxm6-439c (low). Public openexr
+  PR #2875 (2026-11-18, open) already fixes it; tested against our reproducer
+  2026-11-28 (0/20 vs 20/20). Cary Phillips 2026-11-28: **not a duplicate**,
+  because #2875 had no advisory; he will publish ours when the fix ships in a
+  release (~a week). The user accepts the reporter credit on the advisory page
+  then. **Lesson: search upstream PRs/issues before reporting, and name any
+  fix found in the report.** Move to 3.5.x once #2875 ships and 3.5 has settled.
   Done for 0.3.5: reopen re-checks part count and type before opening the
   part; y-sampling guard keyed on part type (stray `tiles` no longer skips
   it); HTJ2K fixtures seed the fuzzer; OCIO 2.6.0 in CI (byte-identical
