@@ -14,7 +14,7 @@ transform.
 > [!NOTE]
 > **Disclaimer:** built and vibecoded with Claude Code. I use it on my own
 > production files on macOS 26 and 27, and every change is tested automatically
-> on macOS 14, 15 and 26, Apple silicon and Intel, but few people have tried it
+> on macOS 15 and 26, Apple silicon and Intel, but few people have tried it
 > yet. [What is tested, and what isn't](docs/TESTING.md). If you try it,
 > especially on a setup listed there as untested, please
 > [post a test report](https://github.com/bizmar/exr-quicklook/issues/new?template=test-report.yml).
@@ -197,9 +197,11 @@ protects them from Terminal, so `rm` and `mv` there fail unless Terminal has
 Full Disk Access.
 
 Tested by hand on macOS 26 and 27 (Apple silicon). Every push is also tested
-on GitHub's Macs: **macOS 14, 15 and 26 on Apple silicon, and macOS 15 on
+on GitHub's Macs: **macOS 15 and 26 on Apple silicon, and macOS 15 on
 Intel**, where Quick Look itself renders thumbnails and previews through the
-extensions and the output matches the reference images.
+extensions and the output matches the reference images. macOS 14 is still
+supported, but GitHub no longer offers macOS 14 machines, so it was last
+tested automatically on 2026-11-01.
 
 ## Limitations
 

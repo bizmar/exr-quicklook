@@ -52,9 +52,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-14 is the oldest macOS the app supports (and is deprecated on
-        # GitHub, so this entry will go when the image does).
-        os: [macos-14, macos-15, macos-15-intel, macos-26]
+        # macOS 14 is still the oldest macOS the app supports, but GitHub
+        # retired its macos-14 image on 2026-11-02 (jobs are refused), so it
+        # is no longer tested here. Last green on macOS 14: 2026-11-01.
+        os: [macos-15, macos-15-intel, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

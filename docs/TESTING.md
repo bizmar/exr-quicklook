@@ -42,8 +42,7 @@ blue) once passed checks that only looked at settings or text.
 ## On other Macs: the compatibility matrix
 
 Every push, `.github/workflows/compat.yml` builds the app once the way
-releases are built, then on **macOS 14 (Apple silicon), 15 (Apple silicon),
-15 (Intel) and 26 (Apple silicon)**:
+releases are built, then on **macOS 15 (Apple silicon), 15 (Intel) and 26 (Apple silicon)**:
 - builds and runs the whole suite above natively, reference images included
   (Intel matches Apple silicon to 0.25/255 since EXRCore stopped fusing
   multiply-adds; it differed by 1.9/255 on extreme values before);
@@ -53,6 +52,14 @@ releases are built, then on **macOS 14 (Apple silicon), 15 (Apple silicon),
   log, so a render by macOS's own decoder cannot pass for ours.
 
 First green run 2026-10-08: macOS 14.8.9, 15.7.9 (arm64 and x86_64), 26.6.2.
+
+**macOS 14 dropped from the matrix 2026-11-28:** GitHub retired its macos-14
+runner image on 2026-11-02, and since then the job was refused at start
+("configuration ... not supported"), which marked whole runs as cancelled.
+The last macOS 14 pass was 2026-11-01, on the 3.4.17 code 0.3.4 ships with
+(no run between that and the retirement reached macOS 14). macOS 14 stays the
+deployment target; it is now untested, like Save dialogs and real Intel
+hardware.
 
 ## Checked by hand or with probes, on real Quick Look
 
@@ -80,6 +87,9 @@ First green run 2026-10-08: macOS 14.8.9, 15.7.9 (arm64 and x86_64), 26.6.2.
 - **Intel Macs, by hand.** CI runs the x86_64 build on macOS 15 Intel (below),
   but nobody has used it on a real Intel Mac yet.
 - **Save dialogs,** and Spotlight on macOS other than 27.
+- **macOS 14 (Sonoma),** since 2026-11-28: still the minimum supported
+  version, but GitHub no longer has macOS 14 machines. A report from a
+  Sonoma Mac is welcome.
 - **Real renders from specific applications.** Layer detection is checked
   against real files from Arnold, V-Ray, Nuke and Blender, but only against the
   *documented* default names of Redshift, Karma, Octane, Cycles multilayer,
