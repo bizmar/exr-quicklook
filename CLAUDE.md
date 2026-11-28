@@ -93,7 +93,12 @@ passed before publishing), and the Homebrew cask points at it. **0.3.4 published
 OpenEXR 3.4.17 for the 2026-10-31 advisories, subtler buttons, exposure ↺;
 hash, both attestations, VirusTotal 0/61, 40-min fuzz clean at 3.65 M inputs,
 CI/compat/CodeQL, ql-integration on this exact DMG on macOS 27), and the
-Homebrew cask points at it. **0.3.4 is the version for the r/vfx post.** There is no
+Homebrew cask points at it. **0.3.5 published 2026-11-28** (sha256 5b2ccada...;
+tag v0.3.5 at 70c6730; OpenEXR 3.4.19, reopen part checks, OCIO 2.6.0 in CI;
+hash, both attestations, VirusTotal 0/61, 40-min fuzz clean at ~3.37 M inputs
+after one OpenJPH suppression (aous72/OpenJPH#437), CI/compat/CodeQL green,
+ql-integration on this exact DMG and again after `brew upgrade` on macOS
+27.2.1), and the cask points at it. **0.3.5 is the version for the r/vfx post.** There is no
 0.3.0: held back for the OpenEXR crash, its draft and tag deleted (user's OK).
 **Release process after 0.2.0 (decided 2026-10-08):** bump the version,
 push, then push a `v*` tag. CI builds the DMG, attests its provenance and
@@ -168,8 +173,8 @@ update, so the posted version must be the trustworthy one).
    Superseded for the r/vfx post by 0.3.2 (preview fix from the hand check).
 
 Still open, lower priority:
-- **The user's Mac runs 0.3.4 from Homebrew in /Applications** (`brew upgrade`
-  2026-11-08). Don't `Tools/install.sh` a dev build alongside it: two copies,
+- **The user's Mac runs 0.3.5 from Homebrew in /Applications** (`brew upgrade`
+  2026-11-28; Quick Look worked straight after it, before Open Anyway). Don't `Tools/install.sh` a dev build alongside it: two copies,
   one bundle id. The leftover `bizmar/tapcheck` tap (bump-tap bug, fixed in
   b1040ee) was removed by the user 2026-11-10; after their log-out the same
   day, ql-integration passes (thumbnails back).

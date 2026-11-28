@@ -44,8 +44,12 @@ TAP_NAME=bizmar/tapcheck
 # Delete the folder rather than `brew untap`: untap refuses a tap that is not
 # trusted or that holds an installed cask, and this one holds a same-named copy
 # of ours. Left behind, it makes plain `brew list --cask` fail as ambiguous.
+# Homebrew 7.0.16+ also refuses to load casks from untrusted taps, so the
+# audit cask is trusted for the audit only and untrusted again here; the
+# user's own trust list (~/.homebrew/trust.json) ends as it started.
 drop_tap() {
   local dir
+  HOMEBREW_NO_AUTO_UPDATE=1 brew untrust --cask "$TAP_NAME/exr-quicklook" >/dev/null 2>&1 || true
   dir=$(brew --repository "$TAP_NAME")
   case "$dir" in */Taps/bizmar/homebrew-tapcheck) rm -rf "$dir" ;; esac
 }
@@ -53,6 +57,7 @@ drop_tap
 git -c user.name=check -c user.email=check@localhost commit -qam check
 HOMEBREW_NO_AUTO_UPDATE=1 brew tap "$TAP_NAME" "$WORK/tap" >/dev/null
 trap drop_tap EXIT
+HOMEBREW_NO_AUTO_UPDATE=1 brew trust --cask "$TAP_NAME/exr-quicklook" >/dev/null
 HOMEBREW_NO_AUTO_UPDATE=1 brew audit --cask --online --strict "$TAP_NAME/exr-quicklook"
 git reset -q --soft HEAD~1
 

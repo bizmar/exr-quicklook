@@ -1552,5 +1552,35 @@ decoder). The other five workers ran 40 min clean (~560 k inputs each).
 
 User's call: suppress narrowly (`shift-exponent:ojph_codestream_gen.cpp` in
 `Tools/fuzz/ubsan-openexr.supp`), rerun the full 40 minutes on the new release
-commit, and file a public OpenJPH issue after the release (not a security
-issue). Crasher kept in git-ignored build/fuzz/keep-ojph-shift/.
+commit, and file a public OpenJPH issue (not a security issue).
+Crasher kept in git-ignored build/fuzz/keep-ojph-shift/.
+
+**Filed 2026-11-28 as aous72/OpenJPH#437** (user moved it before the release).
+Root cause read from the markers: QCC for component 0 is scalar expounded
+with 0 guard bits and exponent 0 (`get_Kmax` = 0 + 0 - 1), while COD declares
+the reversible 5/3 transform. Reproduced on OpenJPH main 0b9e10e alone with a
+223-byte codestream: `ojph_compress` a 16x16 lossless image, rewrite its QCD
+(`make_bad.py`, in the issue), `ojph_expand` reports the shift. Searched first:
+#374 (encoder, tiny qstep) and #435 (64-bit decoder) are different. Once
+fixed upstream and bundled by OpenEXR, drop the suppression.
+
+## 2026-11-28: 0.3.5 released
+
+Tag v0.3.5 at 70c6730, DMG sha256 5b2ccada97a978541795cc2bf301410647013909f89885a145974a3ef2b3fe45.
+Before publishing: hash; provenance attestation (`ci.yml@refs/tags/v0.3.5`,
+commit 70c6730) and the VirusTotal attestation (0/61), plus a negative
+control; with gh 2.105 `gh attestation verify` prints nothing unless stdout
+is a terminal (use `--format json` in scripts); the DMG's app synced over
+the Homebrew copy at the same path, identical to the DMG, `ql-integration.sh`
+passing, and the running extension confirmed as 0.3.5 by
+`dwaa-ysampling-stray-tiles.exr` ("y sampling", which 0.3.4 lets through).
+
+**bump-tap.sh needed a fix:** Homebrew 7.0.16+ refuses casks from untrusted
+taps, so the temporary audit tap failed (nothing was committed or pushed).
+The script now trusts the audit cask for the audit only and untrusts it on
+exit; `~/.homebrew/trust.json` ends unchanged (checked). Cask pushed at 0.3.5.
+
+**`brew upgrade` (0.3.4 -> 0.3.5, Homebrew 7.0.17):** installed app identical
+to the DMG, quarantined (Gatekeeper rejects until Open Anyway), both
+extensions registered at 0.3.5, and `ql-integration.sh` passed straight
+away, before Open Anyway; the 2026-11-08 thumbnail loss did not recur.
