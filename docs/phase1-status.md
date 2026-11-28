@@ -1482,10 +1482,15 @@ Homebrew zstd is linked dynamically, D4), and LJ2K/ZSTD compression appear.
 With HTJ2K seeds added to the corpus, a 5-minute fuzz found a memory-safety
 bug in code new in OpenEXR 3.5 (3.4.17 and 3.4.19 are not affected; checked
 with a deterministic reproducer). **Reported privately 2026-11-25 as
-GHSA-fj6h-qxm6-439c** (low). Details are kept out of this public repo until
-the advisory is published; the full write-up and reproducer are in the
-git-ignored dist/openexr-ht-report-final.md and build/fuzz/keep-ht-cache/.
-Add them here once it is public.
+GHSA-fj6h-qxm6-439c** (low). It turned out to be a duplicate of public PR #2875
+(opened 2026-11-18): `read_header` leaves a half-filled channel map in the
+HTJ2K context cache when it throws, and the next chunk on that pipeline reads
+`channels[-1]`. The PR releases the compression context on any decompress
+failure. Applied to 3.5.5 and tested 2026-11-28 with our reproducer
+(git-ignored build/fuzz/keep-ht-cache/repro.cpp): threaded
+`InputFile::readPixels` 20/20 heap-buffer-overflows without it, 0/20 with it,
+at 2 and 6 threads, Debug and NDEBUG. Confirmed on the advisory as a duplicate.
+Next time, search upstream PRs and issues before filing.
 
 **Pinned 3.4.19** (user's call): no memory bug known to reach us; 3.5 waits until it
 has settled. Kept from the 3.5 work: the reopen checks part count and part type
@@ -1500,7 +1505,9 @@ with system libraries only.
 and `bb_terminate` assert on corrupt codestreams in the Debug build
 `build-openexr-asan.sh` makes; with `-DNDEBUG` (as the shipped Release build)
 the same inputs decode cleanly on 3.4.17 and 3.5.5. They are debug-only, but
-they stop `fuzz.sh` now that HTJ2K seeds exist.
+they stopped `fuzz.sh` once HTJ2K seeds existed, so `build-openexr-asan.sh`
+now builds with `-DNDEBUG` (2026-11-28; a 2-minute, 6-worker smoke run was
+then clean at ~165 k inputs).
 
 **OCIO 2.6.0** (released 2026-10-01): re-baking with it gives byte-identical
 LUTs (all nine), the same colour-space table, and the runtime check passes.

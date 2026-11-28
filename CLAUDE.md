@@ -193,14 +193,16 @@ Still open, lower priority:
   open); 3x49 is ImfLut (unused); rc74 is the encoder (never write).
   **0.3.5 pins 3.4.19** (user's call 2026-11-25): 3.5.5 was tried and a fuzz
   run found a memory-safety bug in code new in 3.5 (not in 3.4).
-  **Reported privately 2026-11-25 as GHSA-fj6h-qxm6-439c** (low). Keep its
-  details out of the repo until published (write-up in git-ignored
-  dist/openexr-ht-report-final.md); watch it, and move to 3.5.x once it is fixed and settled.
-  Done for 0.3.5 (uncommitted until pushed): reopen re-checks part count and
-  type before opening the part; y-sampling guard keyed on part type (stray
-  `tiles` no longer skips it); HTJ2K fixtures seed the fuzzer; OCIO 2.6.0 in
-  CI (byte-identical LUTs). OpenJPH debug asserts stop the sanitized fuzz
-  build on HTJ2K inputs (harmless with NDEBUG); fix before the 40-min run.
+  Reported privately 2026-11-25 as GHSA-fj6h-qxm6-439c (low), **a duplicate**:
+  public openexr PR #2875 (2026-11-18, open) already fixes it; tested against
+  our reproducer 2026-11-28 (0/20 vs 20/20) and confirmed on the advisory.
+  **Lesson: search upstream PRs/issues before reporting.** Move to 3.5.x once
+  #2875 ships and 3.5 has settled.
+  Done for 0.3.5: reopen re-checks part count and type before opening the
+  part; y-sampling guard keyed on part type (stray `tiles` no longer skips
+  it); HTJ2K fixtures seed the fuzzer; OCIO 2.6.0 in CI (byte-identical
+  LUTs); the sanitized fuzz OpenEXR is built with `-DNDEBUG` (OpenJPH debug
+  asserts stopped it on HTJ2K inputs; 2-min smoke clean 2026-11-28).
   OpenEXR 3.4.18 (2026-11-08) does not
   affect us: `Imf::loadImage` is not used, the rest is Python and the writer.
 - **`brew upgrade` can leave thumbnails on Apple's extension until a log-out**

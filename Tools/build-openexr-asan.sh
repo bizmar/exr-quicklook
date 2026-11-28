@@ -29,7 +29,11 @@ fi
 
 # UBSan stays recoverable here: OpenEXR is third-party, so its reports are
 # logged for reading rather than stopping the fuzzer at the first one.
-SAN="-g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined"
+# -DNDEBUG, as in the shipped Release build: OpenJPH asserts on corrupt HTJ2K
+# codestreams (mel_init, bb_read_bits, bb_terminate) that the Release build
+# rejects cleanly, so with asserts on the fuzzer stops on them and never gets
+# past HTJ2K inputs. Memory errors are still caught by the sanitizers.
+SAN="-g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -DNDEBUG"
 common=(
   -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
   -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
